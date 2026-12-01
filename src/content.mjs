@@ -5,7 +5,7 @@ export const brand = 'Qing-UU';
 export const siteName = 'Qing-UU // Personal Node';
 export const siteURL = 'https://info.reliarc.com';
 export const slogan = 'Notes on code, music and things I build.';
-export const email = 'reliarc.yu@gmail.com';
+export const email = 'Qing-UU@reliarc.com';
 export const links = {
   blog: 'https://blog.reliarc.com',
   music: 'https://music.163.com/#/artist?id=100570638',
@@ -27,7 +27,7 @@ const chapters = [
   ['Blog', 'd6b990', 'Links, Study', 'Study notes and project write-ups.', links.blog, 'WRITING / BLOG.RELIARC.COM'],
   ['GitHub', 'a3b8d5', 'Links, Code', 'Source code, ongoing projects and experiments.', github, 'CODE / QINGHUAN-YU'],
   ['Steam', 'b5c8bc', 'Links', 'My Steam profile, qing_uu.', links.steam, 'ELSEWHERE / QING_UU'],
-  ['Get in Touch', 'c7bba6', 'Links', 'Email me at reliarc.yu@gmail.com.', `mailto:${email}`, 'CONTACT / EMAIL']
+  ['Get in Touch', 'c7bba6', 'Links', 'Email me at Qing-UU@reliarc.com.', `mailto:${email}`, 'CONTACT / EMAIL']
 ];
 const files = ['Avg_38_i04.png','Avg_38_i09.png','Avg_38_i03.png','Avg_29_i06.png','Avg_29_i03.png','Avg_29_i07.png','Avg_29_i10.png','Avg_38_i06.png','Avg_38_i10.png','Avg_38_i08.png','Avg_29_i12.png','Avg_38_i12.png','Avg_38_i05.png','Avg_38_i13.png'];
 const projectCovers = ['mcmer', 'dialograph', 'pianalysis', 'decision-arena', 'melody-annotator', 'gif-player'];
