@@ -1,0 +1,13 @@
+
+.pv-watch{right:190px;color:#171b1c;background:#ff9055;border-color:#ff9055;min-width:152px}
+.pv-watch:hover{background:#ffc096}
+.pv-theatre{width:min(94vw,145vh,1440px);max-width:none;max-height:94dvh;background:#0b1013;color:#eee;border:1px solid #485253;padding:0;font:14px/1.5 MiSans,Arial,sans-serif;pointer-events:auto;user-select:text}
+.pv-theatre::backdrop{background:rgba(0,4,7,.93)}
+.pv-theatre .pv-top{display:flex;justify-content:space-between;align-items:center;padding:6px 18px;gap:10px}
+.pv-theatre button{color:white;background:none;padding:10px 4px;border:0;cursor:pointer;letter-spacing:.04em}
+.pv-theatre video{width:100%;max-height:73dvh;height:auto;display:block;aspect-ratio:16/9;background:#000}
+.pv-theatre .pv-note{padding:10px 18px;font:12px/1.55 Arial,sans-serif;color:#b8c0c2}
+.pv-theatre a{color:#ffba8e}
+.pv-theatre :focus-visible,.pv-watch:focus-visible{outline:2px solid #f5fcff;outline-offset:2px}
+@media(max-width:600px){.pv-watch{left:20px;right:auto;min-width:0}.rhine-image-button{padding:10px 8px;font-size:10px;letter-spacing:.025em}.pv-theatre{width:97vw}.pv-theatre .pv-top{font-size:12px}}
+@media(min-width:769px){body:has(.rhine-image-button:not([hidden])) .ChatDOM .wrapper{mix-blend-mode:normal!important;text-shadow:0 1px 3px #070b10}body:has(.rhine-image-button:not([hidden])) .ChatDOM .wrapper::before{inset:auto auto 0 0;width:125%;height:420px;background:linear-gradient(to right,rgba(9,13,18,.70) 0%,rgba(9,13,18,.83) 64%,transparent 99%);mask-image:linear-gradient(to top,black 60%,transparent 100%)}}

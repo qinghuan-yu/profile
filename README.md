@@ -2,13 +2,21 @@
 
 **当前版本：Rhine Lab 三维交互版 · 维护分支：`main` · 正式网站：[info.reliarc.com](https://info.reliarc.com)**
 
-基于 [rhine-lab-art](https://github.com/reverieach/rhine-lab-art) 的个人主页版本。保留 Rhine Lab 字样、登录开场、六个三维场景、折射材质和粒子交互，填入 Qing-UU 的资料。前六个项目使用 Wikimedia Commons 的真实摄影作品，其余内容继续使用原场景插画。
+基于 [rhine-lab-art](https://github.com/reverieach/rhine-lab-art) 的个人主页版本。保留 Rhine Lab 字样、登录开场、六个三维场景、折射材质和粒子交互，填入 Qing-UU 的资料。前三个项目使用各自宣传片中的画面，接下来三个项目使用 Wikimedia Commons 的摄影作品，其余内容使用原场景插画。
 
 ## 内容
 
 前六项为 MCMer、Dialograph、Pianalysis、Decision Arena、旋律标注工具、ESP32 GIF Player。其后为个人简介、教育经历、音乐、博客、GitHub、Steam 和邮件联系。
 
-页面沿用英文排版。资料来自原个人主页和公开 GitHub 项目。
+页面沿用英文排版。资料来自原个人主页和公开 GitHub 项目。开场后可以滚动或点击底部的 SCROLL 箭头进入下一幕。
+
+## 项目影片与加载
+
+MCMer《一条约束》V2、Dialograph《暂停之后 Ⅱ》和 Pianalysis《纸鸢》均可在详情页选择 **Watch Film** 播放。MCMer 附中英文字幕。**View Full Image** 打开高清剧照。
+
+三维主页在开场期间载入六个场景、十四张卡片图、三张高清剧照和三支影片。桌面端同时加载八首背景音乐。三支影片合计约 61.8 MB，即使访客没有播放也会在冷启动时下载。浏览器可按资源内容版本复用媒体缓存。单项媒体下载失败后会重试，仍失败则保留原链接。
+
+网页播放文件直接存放在 `public/pv/`，每个 MP4 须小于 25 MiB。构建脚本从站内文件生成资源清单与版本标识，无需访问其他项目目录。原始母版和选图对照页独立保存。
 
 ## 本地运行
 
@@ -35,7 +43,9 @@ npm run dev
 - `src/content.mjs`：名称、个人链接、十四项内容与插画来源。
 - `scripts/build.mjs`：文字、导航、联系方式及 CMS 数据的适配。
 - `scripts/build-boot.mjs`：开场名称的适配，保留上游动画代码。
-- `src/boot/entry.js`、`boot.css`：开场界面和页面身份标识。
+- `src/boot/entry.js`、`boot.css` 和 `preload.js` 管理开场进度、滚动提示和媒体缓存。
+- `src/pv/` 提供项目卡片、高清剧照、播放器和字幕。
+- `scripts/build-icons.mjs` 生成标签页图标及不同尺寸的应用图标。
 - `src/project-search.mjs`：浏览器和本地服务共用的项目检索规则。
 - `src/static-home.mjs`：低配置设备的作品与链接入口。
 - `scripts/build-cloudflare.mjs`：Pages 发布目录和传输压缩配置。
@@ -44,7 +54,7 @@ npm run dev
 
 ## 来源
 
-六张项目封面来自 Wikimedia Commons，使用公共领域、CC0 或 Creative Commons 许可。作者、许可、原图指纹及裁切记录保存在 `src/assets/projects/sources.json`，页面右下角的 Photo Credits 可查看署名。仓库内的项目封面位于 `src/assets/projects/`。其余插画用于场景视觉，来源保存在 `src/assets/rhine/sources.json` 及各条目的 `artworkSource`。详情页链接按目标命名（View on GitHub、Send Email 等）；“View Full Image” 全屏查看当前图片。原始视觉说明见 [模板说明](docs/template-guide.md)，许可证及资源归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+前三张项目封面取自各自影片，影片与音乐署名见 [第三方来源](THIRD_PARTY_NOTICES.md)。其后三张项目封面来自 Wikimedia Commons，使用公共领域、CC0 或 Creative Commons 许可。作者、许可、原图指纹及裁切记录保存在 `src/assets/projects/sources.json`，页面右下角的 Photo Credits 可查看署名。仓库内的摄影封面位于 `src/assets/projects/`。其余插画用于场景视觉，来源保存在 `src/assets/rhine/sources.json` 及各条目的 `artworkSource`。详情页链接按目标命名（View on GitHub、Send Email 等）；“View Full Image” 全屏查看当前图片。原始视觉说明见 [模板说明](docs/template-guide.md)，许可证及资源归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 分支说明
 

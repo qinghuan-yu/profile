@@ -63,6 +63,12 @@ async function inspect(mobile) {
       item.shots.push({ label, file, state });
       console.log(`${name}: ${label}`);
     }
+    const media = await page.evaluate(() => window.rhineBoot.media);
+    assert.ok(media.ready && media.loaded === media.total);
+    assert.deepEqual(media.failed, []);
+    assert.deepEqual(videoRequests.map(url => new URL(url).pathname).sort(),
+      ['/pv/Dialograph.mp4', '/pv/MCMer.mp4', '/pv/Pianalysis.mp4']);
+    assert.equal(await page.locator('#rhine-scroll-cue.is-ready').innerText(), 'SCROLL');
     await shot('home');
     const before = await page.evaluate(() => AppState.get('ViewController/scroll').views[0].layers.particles.layers.logo.rotation.y);
     if (mobile) {
@@ -92,7 +98,8 @@ async function inspect(mobile) {
       const current = await page.evaluate(() => AppState.get('Work/project').thumbnailURL);
       await page.getByRole('button', { name: 'View the full image', exact: true }).click();
       await page.waitForFunction(() => { const img = document.querySelector('.VideoModal img'); return img?.offsetWidth > 100 && img.complete && img.naturalWidth > 0; });
-      assert.ok((await page.locator('.VideoModal img').getAttribute('src')).endsWith(current));
+      const expectedFull = { '/pv/cards/MCMer.jpg':'/pv/MCMer.png', '/pv/cards/Dialograph.jpg':'/pv/Dialograph.png', '/pv/cards/Pianalysis.jpg':'/pv/Pianalysis.jpg' };
+      assert.equal(await page.locator('.VideoModal img').getAttribute('src'),await page.evaluate(url=>rhineBoot.asset(url), expectedFull[current] || current));
       await shot('fullscreen-image'); await page.getByRole('button', { name: 'Close Image', exact: true }).click();
       item.interactions.fullscreenCover = true;
     }
@@ -125,7 +132,7 @@ async function inspect(mobile) {
       await page.waitForFunction(() => document.querySelector('.ChatDOM .messages')?.textContent.includes('No matching project.'));
       await page.waitForFunction(() => !AppState.get('InteractAIAssistant/isThinking') && !document.querySelector('.ChatDOM textarea').disabled);
       item.interactions.searchNoMatch = true;
-      assert.equal(await page.locator('video').count(), 0); assert.equal(videoRequests.length, 0);
+      assert.equal(await page.locator('video').count(), 0); assert.equal(videoRequests.length, 3);
     }
     assert.equal(errors.length, 0, JSON.stringify(errors)); assert.equal(graphicsErrors.length, 0, JSON.stringify(graphicsErrors)); assert.equal(external.length, 0, JSON.stringify(external));
     assert.equal(missing.length, 0, JSON.stringify(missing));

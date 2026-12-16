@@ -14,9 +14,9 @@ export const links = {
 
 // 个人资料沿用旧主页；项目说明来自公开 README。场景插画的来源单独保留。
 const chapters = [
-  ['MCMer', '8da8bd', 'Code, AI, Modeling', 'A mathematical modeling workspace for calculations, experiments and reports. Keeps parameter sources and results alongside the code.', `${github}/MCMer`, 'PROJECT / VUE + FASTAPI'],
-  ['Dialograph', 'd5a07f', 'Code, AI, Analysis', 'Analyzes conversations locally. Builds timelines and structured evidence, with links back to the original messages.', `${github}/Dialograph`, 'PROJECT / PYTHON + SQLITE'],
-  ['Pianalysis', 'afa6bf', 'Code, Music, MIDI', 'Generates piano accompaniment from a melody using GPT-2. Includes MIDI preparation, melody annotation, model training and export.', `${github}/Pianalysis`, 'PROJECT / GPT-2 + MIDI'],
+  ['MCMer', '8da8bd', 'Code, AI, Modeling', 'Check a model against the original problem. Add a missing constraint and see why the best score drops from 23 to 22.', `${github}/MCMer`, 'PROJECT / VUE + FASTAPI'],
+  ['Dialograph', 'd5a07f', 'Code, AI, Analysis', 'Search chats locally. Follow each claim in an AI report back to the messages that support or challenge it.', `${github}/Dialograph`, 'PROJECT / PYTHON + SQLITE'],
+  ['Pianalysis', 'afa6bf', 'Code, Music, MIDI', 'Start with a melody. Listen to the suggested chords, edit them, then generate the piano accompaniment.', `${github}/Pianalysis`, 'PROJECT / MIDI + HARMONY'],
   ['Decision Arena', 'b7c6a6', 'Code, AI, Agents', 'Agents examine a decision, question each other and score proposals. Conversations and results are saved for review.', `${github}/deconstruct`, 'PROJECT / FASTAPI + SSE'],
   ['Melody Annotator', '9cbbc1', 'Code, Music, MIDI', 'Finds the melody in piano MIDI with the Skyline algorithm. Correct notes on a piano roll, listen back, and export separate MIDI tracks.', `${github}/vue-piano`, 'PROJECT / VUE + TONE.JS'],
   ['ESP32 GIF Player', 'c1b49f', 'Code, Hardware, ESP32', 'Reads GIF files from a TF card and plays them on an ST7789 display driven by an ESP32.', `${github}/gif-player`, 'PROJECT / ESP32 + C++'],
@@ -36,12 +36,13 @@ export const studies = chapters.map(([name, uiColor, tags, description, projectU
   const slug = name.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-');
   const cover = projectCovers[index];
   const photo = photoSources.images.find(image => image.id === cover);
-  const thumbnail = cover ? `/assets/projects/${cover}-stock.jpg` : `/assets/rhine/${number}.png`;
+  const filmCover = ['mcmer', 'dialograph', 'pianalysis'].includes(cover);
+  const thumbnail = filmCover ? '/pv/cards/' + name + '.jpg' : cover ? `/assets/projects/${cover}-stock.jpg` : `/assets/rhine/${number}.png`;
   return {
     id: `qing-uu-${number}`, name, slug, description, uiColor, tags,
     clientName, completionDate: null,
     priority: index + 1, projectURL,
-    artworkSource: cover ? photo.source : `https://prts.wiki/w/文件:${files[index]}`,
+    artworkSource: filmCover ? projectURL : cover ? photo.source : `https://prts.wiki/w/文件:${files[index]}`,
     projectLogo: { url: '/assets/daily/wordmark.png', width: 400, height: 200 },
     video: { url: thumbnail, thumbnail }
   };

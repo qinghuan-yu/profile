@@ -346,3 +346,42 @@
 #rhine-stage.portrait .scan { top:50%; left:50%; transform:translate(-50%,-50%) scale(.6); }
 #rhine-stage.portrait .powered { bottom:260px; }
 @media(prefers-reduced-motion:reduce) { #rhine-boot { transition-duration:300ms; } }
+
+/* A single split chevron. The hit area also accepts native touch scrolling. */
+#rhine-scroll-cue {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: max(4vh, calc(env(safe-area-inset-bottom, 0px) + 21px));
+  width: 96px;
+  height: 68px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 400 14px/1 Arial, sans-serif;
+  filter: drop-shadow(0 1px 3px #06090be0);
+  cursor: pointer;
+  touch-action: pan-y;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 180ms ease;
+}
+#rhine-scroll-cue.is-ready { opacity: .48; pointer-events: auto; }
+#rhine-scroll-cue svg { width: 51px; height: 24px; fill: currentColor; pointer-events: none; }
+#rhine-scroll-cue:focus-visible { opacity: 1; outline: 1px solid currentColor; outline-offset: 2px; }
+@media (hover:hover) and (pointer:fine) {
+  #rhine-scroll-cue.is-ready:hover { opacity: .95; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #rhine-scroll-cue.is-ready svg { animation: rhine-scroll-gesture 1500ms cubic-bezier(.77,0,.175,1) 3; }
+}
+@keyframes rhine-scroll-gesture {
+  0%, 12%, 83%, 100% { transform: translateY(0); }
+  45%, 50% { transform: translateY(18%); }
+}

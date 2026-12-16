@@ -18,7 +18,7 @@ const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
-  '.gif': 'image/gif', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm',
+  '.ico': 'image/x-icon', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm',
   '.mp3': 'audio/mpeg', '.woff': 'font/woff', '.woff2': 'font/woff2', '.otf': 'font/otf',
   '.wasm': 'application/wasm', '.ktx2': 'image/ktx2', '.vs': 'text/plain', '.bin': 'application/octet-stream'
 };
@@ -64,6 +64,9 @@ const server = http.createServer(async (req, res) => {
       } else { missing.set(pathname, (missing.get(pathname) || 0) + 1); return json(res, { error: 'Resource not found', path: pathname }, 404); }
     }
     const headers = { 'Content-Type': mime[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' };
+    if ((pathname.startsWith('/assets/meta/') || pathname === '/favicon.ico') && req.url.includes('?v=')) {
+      headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+    }
     const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
     let start = 0, end = stat.size - 1, status = 200;
     if (range) {

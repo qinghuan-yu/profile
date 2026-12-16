@@ -1,3 +1,4 @@
+import { prepareMedia } from './preload.js';
 import { BootSequence } from './boot.js';
 import { logo, brandHeading } from './brand.js';
 const overlay = document.createElement('section');
@@ -39,20 +40,37 @@ function resize() {
 resize(); addEventListener('resize', resize);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const begin = performance.now();
-let skip = reduced, settled = 0, released = false;
+let skip = reduced, settled = 0, released = false, held = 0;
 button.addEventListener('click', () => { skip = true; });
 function tick(now) {
-  const time = Math.min(20.9, skip ? 20.9 : (now - begin) / 1000 + 1.76);
-  sequence.update(time);
   const engine = window.rhineBoot;
-  const percent = Math.min(99, Math.floor(engine.percent * 100));
-  status.textContent = engine.loaded ? 'RHINE LAB / QING-UU' : `LOADING SCENE / ${String(percent).padStart(2, '0')}%`;
-  button.disabled = !engine.loaded;
-  button.textContent = engine.loaded ? 'ENTER RHINE LAB ↗' : 'PREPARING SCENE';
-  if (time === 20.9 && engine.loaded) {
+  if (!engine.media && window.Tests?.noMusic && window.Device) {
+    prepareMedia(engine, !window.Tests.noMusic());
+  }
+  const media = engine.media;
+  const scenesReady = !!window.AppState?.get('FXScroll/initialized');
+  const ready = engine.loaded && scenesReady && media?.ready;
+  // Keep the processing screen until the scene and media are actually ready.
+  const elapsed = (now - begin) / 1000 + 1.76;
+  if (!ready) held = Math.max(held, elapsed - 13.72);
+  const time = skip ? (ready ? 20.9 : 13.72) : Math.min(20.9, elapsed - held);
+  sequence.update(time);
+  const portion = media ? media.loaded / media.total : 0;
+  const percent = Math.min(99, Math.floor(35 * engine.percent + 65 * portion));
+  const phase = engine.loaded && scenesReady ? 'LOADING MEDIA' : 'LOADING SCENE';
+  const message = ready
+    ? (media.failed.length ? 'RHINE LAB / MEDIA FALLBACK' : 'RHINE LAB / QING-UU')
+    : phase + ' / ' + String(percent).padStart(2, '0') + '%';
+  if (status.textContent !== message) {
+    status.textContent = message;
+    button.disabled = !ready;
+    button.textContent = ready ? 'ENTER RHINE LAB ↗' : engine.loaded ? 'PREPARING MEDIA' : 'PREPARING SCENE';
+  }
+  if (time === 20.9 && ready) {
     settled ||= now;
     if (now - settled > 850 && !released) {
       released = true;
+      installScrollCue();
       engine.release();
       removeEventListener('resize', resize);
       return;
@@ -61,3 +79,57 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+
+// The scene owns the scroll container. Put the button inside it so wheel and touch
+// gestures still work over the cue. The native text fades too late on short screens.
+function installScrollCue() {
+  const state = window.AppState;
+  const scene = state?.get('ViewController/scroll');
+  const pane = scene?.renderManager?.controller?.object?.div;
+  const home = scene?.views?.find(view => view.fragName === 'Home');
+  const next = scene?.views?.find(view => view.fragName === 'About');
+  if (!pane || !home || !next) return;
+  const oldHint = home.layers?.scroll;
+  if (oldHint) oldHint.out = true;
+  if (location.pathname !== '/' || pane.scrollTop > 24) return;
+
+  const cue = document.createElement('button');
+  cue.type = 'button';
+  cue.id = 'rhine-scroll-cue';
+  cue.inert = true;
+  cue.setAttribute('aria-label', 'Scroll down');
+  cue.innerHTML = `SCROLL<svg viewBox="0 0 51 24" aria-hidden="true" class="cue-direction">
+    <path d="M0 1h10l20 18-5 5zM30 10l10-9h11L35 15z"/>
+  </svg>`;
+  pane.append(cue);
+  let done = false;
+  const watch = [];
+  function dismiss() {
+    if (done) return;
+    done = true;
+    cue.inert = true;
+    cue.classList.remove('is-ready');
+    pane.removeEventListener('scroll', update);
+    queueMicrotask(() => watch.forEach(binding => binding.destroy()));
+    setTimeout(() => cue.remove(), 200);
+  }
+  function update() {
+    if (done) return;
+    const route = state.get('Router/state');
+    if (pane.scrollTop > 24 || (route && route !== 'home')) return dismiss();
+    const show = state.get('ViewController/visibleV') > .85 && !state.get('ViewController/contact');
+    if (show === cue.inert) {
+      cue.inert = !show;
+      cue.classList.toggle('is-ready', show);
+    }
+  }
+  cue.addEventListener('click', () => {
+    dismiss();
+    scene.scrollTo(next.start + (next.end - next.start) * .4, reduced ? 0 : 1000);
+  });
+  pane.addEventListener('scroll', update, { passive: true });
+  for (const key of ['Router/state', 'ViewController/contact', 'ViewController/visibleV']) {
+    watch.push(state.bind(key, update));
+  }
+  update();
+}

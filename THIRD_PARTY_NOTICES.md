@@ -12,3 +12,10 @@
 - 开场仅使用仓库内固定字形图形与 MiSans 拉丁字符子集，没有下载或提取其独立商业 Novecento 字体包。MiSans 许可保留于 `src/boot/fonts/MiSans-license.pdf`。
 - 十四幅《明日方舟》CG 来自 PRTS 的原始图片文件。游戏与相关美术版权属于鹰角网络等原权利人；逐图来源、原始分辨率及 SHA-256 见 `src/assets/rhine/sources.json`。未给这些素材追加 MIT 或其他开放许可。
 - 英文展陈文字是本地创作的同人解读，不冒充官方台词。莱茵生命标志的三维几何根据该共享轮廓生成，继承原品牌图形的权利限制。
+
+## 项目影片及剧照
+
+- [MCMer](https://github.com/qinghuan-yu/MCMer) 的《一条约束》V2 使用项目原片、配乐和拟音。中英文字幕由原 SRT 转换为 WebVTT。
+- [Dialograph](https://github.com/qinghuan-yu/Dialograph) 的《暂停之后 Ⅱ》使用虚构对话与原创配乐。
+- Paper Kite / 纸鸢 — Pianalysis 清棫。[项目来源](https://github.com/qinghuan-yu/Pianalysis) · [音乐使用说明](https://github.com/qinghuan-yu/Pianalysis/blob/main/examples/probe_release/MEDIA-LICENSE.md) · [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)。仅示例音乐适用该许可。原旋律、柱式和弦与模型织体经节选、拼接、重采样、调平和空间效果处理，加入原创音效。录音使用 [GeneralUser GS 2.0.3](https://www.schristiancollins.com/generaluser.php) 渲染。
+- 网页版三支影片均转码为 1600 × 900，保留完整时长。项目卡片使用相应影片的画面并缩放为 JPEG。站点原有背景音乐的权利说明见上文。

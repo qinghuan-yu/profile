@@ -61,7 +61,12 @@ for (const [index, project] of projects.entries()) {
   const original = path.join(root, 'src', project.video.url);
   assert.equal(sha(await fs.readFile(file)), sha(await fs.readFile(original)), '原图不可重压缩');
   assert.match(project.projectURL, /^(https:\/\/|mailto:)/);
-  assert.match(project.artworkSource, /^https:\/\/(prts\.wiki|commons\.wikimedia\.org)\//);
+  if (['mcmer','dialograph','pianalysis'].includes(project.slug)) {
+    assert.equal(project.artworkSource, 'https://github.com/qinghuan-yu/' + project.name);
+    assert.ok((await fs.stat(path.join(publicDir, 'pv', project.name + '.mp4'))).size < 25 * 1024 * 1024);
+  } else {
+    assert.match(project.artworkSource, /^https:\/\/(prts\.wiki|commons\.wikimedia\.org)\//);
+  }
   for (const url of [project.video.url, project.video.thumbnail, project.projectLogo.url]) {
     assert.ok((await fs.stat(path.join(publicDir, url))).isFile(), url);
     assert.ok(!/\.mp4|remote\/media/.test(url));

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { ExtrudeGeometry, Vector3 } from 'three';
 import { rhineShapes, rhineSVG } from '../src/rhine-shape.mjs';
+import { icons, writeIcons } from './build-icons.mjs';
 import { buildBoot } from './build-boot.mjs';
 import { photoCredits } from '../src/photo-credits.mjs';
 import { staticHome } from '../src/static-home.mjs';
@@ -63,12 +64,17 @@ await adaptModule('VideoTexture', input => {
 const placeholder = 'data:video/mp4;base64,AAAAHGZ0eXBNNAACAAACAGlzb21pc28ybXA0MQAAAG1wNDFtcDQxaXNvbTFtcDQxaXNvbXNtcDQyaXNvbXZpc28ybXA0MgAAAChtZGF0AAAAAAIAAAABAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 app = replace(app, placeholder, 'assets/rhine/01.png', '作品初始媒体');
 
+const fullImages = Object.fromEntries(['MCMer.png', 'Dialograph.png', 'Pianalysis.jpg'].map(file =>
+    ['/pv/cards/' + path.parse(file).name + '.jpg', '/pv/' + file]));
 await adaptModule('WorkDetailContent', input => {
   let out = replace(input, '_this.video=document.createElement("video")', '_this.video=document.createElement("img"),_this.video.play=_=>{},_this.video.pause=_=>{},_this.video.alt="Rhine Lab archive",_this.video.style.maxHeight="100%",_this.video.style.objectFit="contain"', '详情全屏原图');
   out = replace(out, '"Close Video"', '"Close Image"', '全屏关闭标签');
   out = replace(out, '"Open fullscreen video"', '"Open fullscreen image"', '全屏打开标签');
-  out = replace(out, 'color:color})=>{_this.layers.title.setText(title)', 'color:color,thumbnailURL:thumbnailURL})=>{_this.video.src=thumbnailURL;_this.video.alt=title;_this.layers.title.setText(title)', '详情绑定当前原图');
-  out = replace(out, 'let camera=await _this.get("WorkDetail/camera");', '_this.imageButton=document.createElement("button");_this.imageButton.textContent="VIEW FULL IMAGE ↗";_this.imageButton.setAttribute("aria-label","View the full image");_this.imageButton.className="rhine-image-button";_this.imageButton.hidden=true;_this.imageButton.onclick=_this.onFullscreenClick;document.body.appendChild(_this.imageButton);_this.bind("Router/state",(route=>{_this.imageButton.hidden=!route.includes("work/")}));let camera=await _this.get("WorkDetail/camera");', '以可访问的原图按钮替代隐藏调试网格');
+  out = replace(out, 'color:color})=>{_this.layers.title.setText(title)', 'color:color,thumbnailURL:thumbnailURL})=>{_this.originalURL=thumbnailURL;_this.video.alt=title;_this.layers.title.setText(title)', '详情绑定当前原图');
+  out = replace(out, 'let camera=await _this.get("WorkDetail/camera");', '_this.imageButton=document.createElement("button");_this.imageButton.textContent="VIEW FULL IMAGE ↗";_this.imageButton.setAttribute("aria-label","View the full image");_this.imageButton.className="rhine-image-button";_this.imageButton.hidden=true;_this.imageButton.onclick=_this.onFullscreenClick;document.body.appendChild(_this.imageButton);_this.bind("Router/state",(route=>{_this.imageButton.dataset.project=route.split("work/")[1]?.split(/[?#/]/)[0]||"";_this.imageButton.hidden=!route.includes("work/")}));let camera=await _this.get("WorkDetail/camera");', '以可访问的原图按钮替代隐藏调试网格');
+  // Only the explicit full-image action needs the film's original still.
+  out = replace(out, '_this.onFullscreenClick=_=>{_this.modal.css',
+    '_this.onFullscreenClick=_=>{_this.video.src=window.rhineBoot.asset((' + JSON.stringify(fullImages) + ')[_this.originalURL]||_this.originalURL);_this.modal.css', '点击查看预载原图');
   // 详情页链接按目标命名，而不是统一的 Open Link。
   const linkLabel = url => url.startsWith('mailto:') ? 'Send Email' : url === github ? 'GitHub Profile' : url.startsWith(`${github}/`) ? 'View on GitHub'
     : url === links.blog ? 'Read the Blog' : url === links.music ? 'Listen on NetEase' : url === links.steam ? 'Steam Profile' : 'Open Link';
@@ -82,6 +88,13 @@ await adaptModule('LoaderView', input => {
   out = replace(out, 'await _this.gluiLoader.animateOut(),_this.fire("Global/loadFinished")', 'await _this.gluiLoader.animateOut(),await window.rhineBoot?.handoff(),_this.fire("Global/loadFinished"),window.rhineBoot?.reveal()', '欢迎页到主站过渡');
   return out;
 });
+// Keep the engine's own texture and audio caches keyed by their source URLs.
+app = replace(app, 'let bitmap=await doDecodeImage(path,params);',
+  'let bitmap=await doDecodeImage(await (window.rhineBoot?.resolve?.(path) ?? path),params);', '复用已加载的作品纹理');
+app = replace(app, 'var response=await fetch(url),buffer=await response.arrayBuffer();',
+  'var response=await fetch(await (window.rhineBoot?.resolve?.(url) ?? url)),buffer=await response.arrayBuffer();', '复用曲库音频');
+const closeIcon = await fs.readFile(path.join(publicDir,'assets/images/ui/close.svg'));
+app = replace(app, 'Assets.getPath("assets/images/ui/close.svg")', JSON.stringify('data:image/svg+xml;base64,' + closeIcon.toString('base64')), '内嵌关闭图标');
 app = replace(app, 'assets/video/reel.mp4', 'assets/daily/hero.jpg', '全局材质媒体');
 app = replace(app, 'assets/video/reel-frame.jpg', 'assets/daily/hero.jpg', '全局首帧媒体');
 
@@ -206,8 +219,11 @@ html = html.replaceAll('Active Theory · Creative Digital Experiences', siteName
   .replace(/\s*<script>\s*window\.dataLayer[\s\S]*?<\/script>/, '');
 const bootBridge = await buildBoot(root, write);
 html = html.replace('<head>', '<head>' + bootBridge);
-await write('index.html', html);
-await write('unsupported.html', staticHome());
+const oldIcons = html.slice(html.indexOf('<link rel="apple-touch-icon"'), html.indexOf('<meta name="msapplication-TileColor"'));
+assert.ok(oldIcons.includes('favicon-32x32'));
+html = html.replace(oldIcons, icons + '\n');
+await write('index.html', html.replace('</head>', '<link rel="stylesheet" href="/pv/player.css"><script defer src="/pv/mcmer-captions.js"></script><script defer src="/pv/player.js"></script></head>'));
+await write('unsupported.html', staticHome().replace('</head>', icons + '</head>'));
 
 const uil = JSON.parse(await fs.readFile(path.join(frozen, 'uil.1780406240914.json'), 'utf8'));
 const changedUIL = [];
@@ -239,7 +255,7 @@ for (const version of ['dev', 'latest']) {
 }
 await write('local/geo.json', JSON.stringify({ location: { countryCode: 'CN' } }));
 const projectPhotos = JSON.parse(await fs.readFile(path.join(root, 'src/assets/projects/sources.json'), 'utf8'));
-await write('photo-credits.html', photoCredits(projectPhotos, studies));
+await write('photo-credits.html', photoCredits({...projectPhotos,images:projectPhotos.images.filter(p=>!['mcmer','dialograph','pianalysis'].includes(p.id))}, studies).replace('</head>', icons + '</head>').replace('Photography used for the six project covers.', 'Photography used for three covers. MCMer, Dialograph and Pianalysis use original frames from their project films.').replace('</main>',"<p><a href=\"https://github.com/qinghuan-yu/Pianalysis\" target=\"_blank\" rel=\"noopener\">Paper Kite / 纸鸢 — Pianalysis 清棫</a> · Music licensed under <a href=\"https://creativecommons.org/licenses/by-nc/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY-NC 4.0</a>. GeneralUser GS. Excerpted, edited, resampled and mixed with spatial effects and original sound design. Re-encoded for web playback.</p></main>"));
 
 // Preserve all fourteen selected PRTS originals byte-for-byte.
 for (const file of await fs.readdir(originals)) await write(`assets/rhine/${file}`, await fs.readFile(path.join(originals, file)));
@@ -254,12 +270,7 @@ await write('assets/daily/wordmark.png', await sharp(Buffer.from(svg)).resize(30
   .extend({ left: 48, right: 48, top: 24, bottom: 24, background: '#00000000' }).png().toBuffer());
 const githubSVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="white" d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.1c-3.34.73-4.04-1.42-4.04-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.09-.75.08-.73.08-.73 1.21.09 1.85 1.25 1.85 1.25 1.07 1.84 2.8 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.34-5.47-5.94 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.23a11.54 11.54 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.8 5.64-5.48 5.94.43.37.82 1.1.82 2.22v3.16c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>';
 await write('assets/daily/github.png', await sharp(Buffer.from(githubSVG)).resize(128, 128).png().toBuffer());
-for (const size of [16, 32, 180]) {
-  const image = await sharp(Buffer.from(svg)).resize(size, size, { fit: 'contain', background: '#000' }).png().toBuffer();
-  await write(`assets/meta/${size === 180 ? 'apple-touch-icon' : `favicon-${size}x${size}`}.png`, image);
-}
-await write('assets/meta/manifest.json', JSON.stringify({ name: brand, short_name: brand, start_url: '/', display: 'standalone', background_color: '#000', theme_color: '#000' }));
-await write('assets/meta/safari-pinned-tab.svg', svg);
+await writeIcons(write, brand);
 
 // 只替换模型顶点；各场景位置、旋转、比例、材质和响应函数不变。
 const shapes = rhineShapes;
@@ -294,6 +305,37 @@ assert.ok(sceneConfig && app.includes(sceneConfig), '场景序列或滚动参数
 const shaderBytes = await fs.readFile(path.join(publicDir, 'assets/shaders/compiled.vs'));
 const shaderOriginal = await fs.readFile(path.join(frozen, 'compiled.vs')).catch(() => shaderBytes);
 assert.equal(sha(shaderBytes), sha(shaderOriginal));
-const manifest = { date: '2026-10-14', originalVersion: '1780406240914', brand, slogan, github, projectCount: studies.length, patches: changes, contentFields: changedUIL, preservedModules: preserved, sceneConfig, shaders: { sha256: sha(shaderBytes), identical: true }, runtimeSHA256: sha(app), originalRuntimeSHA256: sha(sourceApp), videoPolicy: '全部使用 14 张原始 1600×900 CG，保留原媒体切换、实时粒子与光学效果', sharedAssets: 'public/assets' };
+const manifest = { date: '2026-10-14', originalVersion: '1780406240914', brand, slogan, github, projectCount: studies.length, patches: changes, contentFields: changedUIL, preservedModules: preserved, sceneConfig, shaders: { sha256: sha(shaderBytes), identical: true }, runtimeSHA256: sha(app), originalRuntimeSHA256: sha(sourceApp), videoPolicy: '三维场景与媒体在开场期间加载，影片按点击播放，曲库仅用于桌面端', sharedAssets: 'public/assets' };
 await fs.writeFile(path.join(analysis, 'adaptation-manifest.json'), JSON.stringify(manifest, null, 2));
 console.log(`原版动效模块 ${preserved.length} 项逐字节一致；14 项个人内容、三维场景与登录序列已接入。`);
+
+// Web encodes live once in public/pv. Keep the source masters outside the site.
+for (const file of ['cards/MCMer.jpg', 'cards/Dialograph.jpg', 'cards/Pianalysis.jpg',
+  'MCMer.png', 'Dialograph.png', 'Pianalysis.jpg', 'mcmer-captions.js', 'player.js', 'player.css']) {
+  await write('pv/' + file, await fs.readFile(path.join(root, 'src/pv', file)));
+}
+
+// Build the preload list from the site's own cards, films, artwork and playlist.
+const music = [...new Set(Array.from(app.matchAll(/src:"(assets\/music\/[^"]+\.mp3)"/g), m => '/' + m[1]))];
+assert.ok(music.length, 'Missing homepage playlist');
+const files = new Set([
+  ...studies.map(project => project.video.thumbnail),
+  ...Object.values(fullImages),
+  ...Object.keys(fullImages).map(card => '/pv/' + path.parse(card).name + '.mp4'),
+  ...music
+]);
+const types = {'.jpg':'image/jpeg','.png':'image/png','.mp4':'video/mp4','.mp3':'audio/mpeg'};
+const media = [];
+for (const url of files) {
+  const bytes = await fs.readFile(path.join(publicDir, url));
+  const mime = types[path.extname(url)];
+  if (mime === 'video/mp4') {
+    assert.ok(bytes.length > 0 && bytes.length <= 25 * 1024 * 1024, 'Invalid Pages film size: ' + url);
+    assert.equal(bytes.toString('ascii', 4, 8), 'ftyp', 'Expected MP4 header: ' + url);
+  }
+  assert.ok(mime, url);
+  media.push({url, mime, bytes:bytes.length, revision:sha(bytes).slice(0,20)});
+}
+const preload = await fs.readFile(path.join(root, 'src/boot/preload.js'),'utf8');
+await write('assets/boot/preload.js', preload.replace('__MEDIA_MANIFEST__', JSON.stringify(media)));
+console.log('Preloaded media',media.length,'files,',media.reduce((sum,m)=>sum+m.bytes,0),'bytes including desktop music.');
