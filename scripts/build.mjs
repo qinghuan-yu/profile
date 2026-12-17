@@ -93,6 +93,16 @@ app = replace(app, 'let bitmap=await doDecodeImage(path,params);',
   'let bitmap=await doDecodeImage(await (window.rhineBoot?.resolve?.(path) ?? path),params);', '复用已加载的作品纹理');
 app = replace(app, 'var response=await fetch(url),buffer=await response.arrayBuffer();',
   'var response=await fetch(await (window.rhineBoot?.resolve?.(url) ?? url)),buffer=await response.arrayBuffer();', '复用曲库音频');
+// Film playback owns sound temporarily. Leave the playlist, user mute and
+// volume tween intact, even when a song finishes decoding during the handoff.
+app = replace(app, 'this.get("volume",(_=>_volume))',
+  'this.get("volume",(_=>_volume*(_this.filmGain??1)))', '影片期间独立控制主页增益');
+app = replace(app, 'this.get("playbackRate",(_=>_playbackRate))',
+  'this.get("playbackRate",(_=>_this.filmGain===0?0:_playbackRate))', '影片期间冻结背景音乐进度');
+app = replace(app, 'this.get("blurs",(_=>_blurs))',
+  'this.get("blurs",(_=>_this.filmGain!==0&&_blurs))', '观影时保留原音乐声源');
+app = replace(app, '_stream.playbackRate=_options.playbackRate,_stream.onended=_=>{_this.stop()',
+  '_stream.playbackRate.value=_options.playbackRate*_options.globalPlaybackRate,_stream.onended=_=>{_this.stop()', '新解码曲目沿用当前播放速率');
 const closeIcon = await fs.readFile(path.join(publicDir,'assets/images/ui/close.svg'));
 app = replace(app, 'Assets.getPath("assets/images/ui/close.svg")', JSON.stringify('data:image/svg+xml;base64,' + closeIcon.toString('base64')), '内嵌关闭图标');
 app = replace(app, 'assets/video/reel.mp4', 'assets/daily/hero.jpg', '全局材质媒体');
@@ -222,7 +232,19 @@ html = html.replace('<head>', '<head>' + bootBridge);
 const oldIcons = html.slice(html.indexOf('<link rel="apple-touch-icon"'), html.indexOf('<meta name="msapplication-TileColor"'));
 assert.ok(oldIcons.includes('favicon-32x32'));
 html = html.replace(oldIcons, icons + '\n');
-await write('index.html', html.replace('</head>', '<link rel="stylesheet" href="/pv/player.css"><script defer src="/pv/mcmer-captions.js"></script><script defer src="/pv/player.js"></script></head>'));
+// Version the runtime and film controls together. Cached pre-film audio code
+// cannot silence the playlist when the new player takes over.
+const filmBuild = crypto.createHash('sha256').update(app);
+for (const file of ['player.js', 'player.css', 'mcmer-captions.js']) {
+  filmBuild.update(await fs.readFile(path.join(root, 'src/pv', file)));
+}
+const filmVersion = filmBuild.digest('hex').slice(0, 16);
+const scriptPath = '"assets/js/app."+window._CACHE_+".js"';
+assert.ok(html.includes(scriptPath), 'Unable to version the homepage runtime');
+html = html.replace(scriptPath, `"assets/js/app."+window._CACHE_+".js?v=${filmVersion}"`);
+await write('index.html', html.replace('</head>', `<link rel="stylesheet" href="/pv/player.css?v=${filmVersion}">
+<script defer src="/pv/mcmer-captions.js?v=${filmVersion}"></script>
+<script defer src="/pv/player.js?v=${filmVersion}"></script></head>`));
 await write('unsupported.html', staticHome().replace('</head>', icons + '</head>'));
 
 const uil = JSON.parse(await fs.readFile(path.join(frozen, 'uil.1780406240914.json'), 'utf8'));
@@ -255,7 +277,7 @@ for (const version of ['dev', 'latest']) {
 }
 await write('local/geo.json', JSON.stringify({ location: { countryCode: 'CN' } }));
 const projectPhotos = JSON.parse(await fs.readFile(path.join(root, 'src/assets/projects/sources.json'), 'utf8'));
-await write('photo-credits.html', photoCredits({...projectPhotos,images:projectPhotos.images.filter(p=>!['mcmer','dialograph','pianalysis'].includes(p.id))}, studies).replace('</head>', icons + '</head>').replace('Photography used for the six project covers.', 'Photography used for three covers. MCMer, Dialograph and Pianalysis use original frames from their project films.').replace('</main>',"<p><a href=\"https://github.com/qinghuan-yu/Pianalysis\" target=\"_blank\" rel=\"noopener\">Paper Kite / 纸鸢 — Pianalysis 清棫</a> · Music licensed under <a href=\"https://creativecommons.org/licenses/by-nc/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY-NC 4.0</a>. GeneralUser GS. Excerpted, edited, resampled and mixed with spatial effects and original sound design. Re-encoded for web playback.</p></main>"));
+await write('photo-credits.html', photoCredits({...projectPhotos,images:projectPhotos.images.filter(p=>!['mcmer','dialograph','pianalysis'].includes(p.id))}, studies).replace('</head>', icons + '</head>').replace('Photography used for the six project covers.', 'Photography used for three covers. MCMer, Dialograph and Pianalysis use original frames from their project films.').replace('</main>',"<p id='paper-kite'><a href=\"https://github.com/qinghuan-yu/Pianalysis\" target=\"_blank\" rel=\"noopener\">Paper Kite / 纸鸢 — Pianalysis 清棫</a> · Music licensed under <a href=\"https://creativecommons.org/licenses/by-nc/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY-NC 4.0</a>. GeneralUser GS. Excerpted, edited, resampled and mixed with spatial effects and original sound design. Re-encoded for web playback.</p></main>"));
 
 // Preserve all fourteen selected PRTS originals byte-for-byte.
 for (const file of await fs.readdir(originals)) await write(`assets/rhine/${file}`, await fs.readFile(path.join(originals, file)));
